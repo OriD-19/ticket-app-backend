@@ -2,12 +2,27 @@ import express from 'express';
 import "dotenv/config"
 import cors from "cors";
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { readFile } from "fs";
 
 const app = express();
 const APP_PORT = process.env.APP_PORT;
 
 app.use(cors());
 app.use(express.json());
+
+let prompt = ``;
+
+// load the prompt in memory
+readFile("./src/prompt.md", 'utf-8', (err, data) => {
+    if (err) {
+        console.error('Error reading file:', err);
+        return;
+    }
+
+    prompt = data;
+});
+
+prompt = prompt.trim();
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 console.log("Using Gemini API key:", Boolean(process.env.GEMINI_API_KEY));
@@ -49,9 +64,8 @@ app.post("/parse-receipt", async (req, res) => {
     const { text } = req.body;
     if (!text) return res.status(400).json({ error: "text is required" });
 
-    const prompt = `OCR text:
-${text}
-  `.trim();
+    let finalPrompt = prompt + "\n\nText to Parse:\n\n" + text;
+    console.log(finalPrompt);
 
     try {
         const result = await model.generateContent(prompt);
